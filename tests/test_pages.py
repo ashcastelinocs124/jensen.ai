@@ -15,6 +15,7 @@ def test_pages_served(tmp_path):
         assert '<html lang="en"' in h and "<main" in h and "<h1" in h and "<title>" in h
         assert "<header" in h and 'href="#main"' in h          # landmarks and a skip link
         assert "<dialog" in h and 'aria-live="polite"' in h
+    assert 'id="graph-info"' in cl.get("/").text
     for f in ("app.js", "app.css", "world.js"):
         assert cl.get(f"/static/{f}").status_code == 200
 

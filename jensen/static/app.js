@@ -293,9 +293,10 @@
       const col = recipient ? COLOR.info : (COLOR[n.state] || COLOR.info);
       const fill = recipient ? "#12303f" : n.state === "late" ? "#3a1614" : n.state === "waiting" ? "#3b2a10" : "#1e262f";
       const dash = n.state === "late" ? 'stroke-width="3" stroke-dasharray="8 4"' : 'stroke-width="2"';
-      boxes += `<rect x="${x}" y="${y}" width="140" height="54" rx="8" fill="${fill}" stroke="${col}" ${dash}/>`
+      boxes += `<g data-node="${id}" data-key="node-${id}" tabindex="0" role="button" style="cursor:pointer" aria-label="${esc(name)}: ${esc(n.text)}. Show details.">`
+        + `<rect x="${x}" y="${y}" width="140" height="54" rx="8" fill="${fill}" stroke="${col}" ${id === selectedNode ? 'stroke-width="4"' : dash}/>`
         + `<text x="${x + 70}" y="${y + 23}" text-anchor="middle" font-weight="700">${esc(name)}</text>`
-        + `<text x="${x + 70}" y="${y + 43}" text-anchor="middle" fill="${col}" font-size="13">${recipient ? "" : (GLYPH[n.state] || "•") + " "}${esc(n.text)}</text>`;
+        + `<text x="${x + 70}" y="${y + 43}" text-anchor="middle" fill="${col}" font-size="13">${recipient ? "" : (GLYPH[n.state] || "•") + " "}${esc(n.text)}</text></g>`;
       notes.push(recipient ? `${name}: ${n.text}` : `${name}: ${WORD[n.state] || n.state}, ${n.text}`);
     }
     const lateEdge = (id) => (s.nodes[id] && s.nodes[id].state === "late");
@@ -309,7 +310,7 @@
       edge("M840,160 L856,62", "shipping"), edge("M840,170 L856,170", "shipping"), edge("M840,180 L856,278", "shipping"),
       '<path d="M430,143 C 430,96 770,96 770,139" fill="none" stroke="#b4bfc9" stroke-width="2" stroke-dasharray="3 5" marker-end="url(#g-ok)"/>',
     ].join("");
-    return `<svg viewBox="0 0 1010 330" role="img" aria-labelledby="graph-title" aria-describedby="graph-desc">
+    return `<svg viewBox="0 0 1010 330" role="group" aria-labelledby="graph-title" aria-describedby="graph-desc">
       <title id="graph-title">Supply chain graph</title>
       <desc id="graph-desc">Orders flow from the Planning Agent to SK hynix, Samsung and the TSMC fab, then to CoWoS packaging, assembly, shipping, and one of three recipient types. OEM and ODM orders skip assembly. ${esc(notes.join(". "))}.</desc>
       <defs>
@@ -321,6 +322,41 @@
         <text x="600" y="92" text-anchor="middle" fill="#b4bfc9" font-size="13">OEM / ODM skips assembly</text>
       </g>
     </svg>`;
+  }
+
+  /* Details for the node the pointer or keyboard focus is on. They stay until another node is chosen. */
+  let selectedNode = null;
+  const HERE = {
+    planning: (o) => o.status === "queued", tsmc: (o) => o.at === "tsmc",
+    hynix: (o) => o.at === "hbm", samsung: (o) => o.at === "hbm",
+    cowos: (o) => o.at === "cowos", assembly: (o) => o.at === "assembly", shipping: (o) => o.at === "shipping",
+  };
+
+  function renderNodeInfo(s) {
+    const node = NODES.find((n) => n[0] === selectedNode);
+    if (!node) {
+      setHTML($("graph-info"), "Hover over a step, or move to it with the Tab key, to see its details.");
+      return;
+    }
+    const [id, name] = node;
+    const n = s.nodes[id] || { state: "info", text: "" };
+    const recipient = RECIPIENTS.includes(id);
+    const here = s.orders.filter(recipient ? (o) => o.type === id : HERE[id]);
+    const what = recipient ? "Ongoing orders for this recipient type" : id === "planning" ? "Orders waiting for a plan" : "Orders at this step now";
+    const list = here.length
+      ? `<ul>${here.map((o) => `<li><a href="/orders/${o.id}" data-key="info-${o.id}">Order ${o.id}: ${esc(o.customer)}</a>, ${fmt(o.planned ?? o.expected)} GPUs, ${o.progress}% done</li>`).join("")}</ul>`
+      : " none.";
+    setHTML($("graph-info"), `<strong>${esc(name)}</strong> ${recipient ? "" : tag(n.state, n.text)}<br>${what}:${list}`);
+  }
+
+  function wireGraph() {
+    const pick = (e) => {
+      const g = e.target.closest?.("[data-node]");
+      if (!g || g.dataset.node === selectedNode) return;
+      selectedNode = g.dataset.node;
+      if (state) { setHTML($("graph"), graphSVG(state)); renderNodeInfo(state); }
+    };
+    for (const type of ["mouseover", "focusin", "click"]) $("graph").addEventListener(type, pick);
   }
 
   /* ---------- tables ---------- */
@@ -519,6 +555,7 @@
         setHTML($("map"), mapSVG(state));
         setHTML($("inset"), insetSVG(state));
         setHTML($("graph"), graphSVG(state));
+        renderNodeInfo(state);
         renderPlaces(state);
         renderOrders(state);
       }
@@ -543,6 +580,7 @@
     setView(saved);
     $("view-map").addEventListener("click", () => setView("map"));
     $("view-graph").addEventListener("click", () => setView("graph"));
+    wireGraph();
   }
   wireHeader();
   wireDialog();
