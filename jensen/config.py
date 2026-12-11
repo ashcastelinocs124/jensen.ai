@@ -18,6 +18,7 @@ DB_PATH = "jensen.db"
 import os
 
 MODEL = os.environ.get("JENSEN_MODEL", "claude-opus-5-5")
+PORT = int(os.environ.get("JENSEN_PORT", "8321"))
 AGENT_EFFORT = os.environ.get("JENSEN_EFFORT", "low")   # low | medium | high | xhigh | max
 
 # id: (location, lat, lon)
