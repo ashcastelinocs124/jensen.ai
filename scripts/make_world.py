@@ -1,6 +1,6 @@
 """Build jensen/static/world.js from a Natural Earth land GeoJSON (public domain).
 
-Usage: python scripts/make_world.py path/to/ne_110m_land.geojson
+Usage: python scripts/make_world.py scripts/ne_110m_land.geojson
 Equirectangular projection onto 1000 x 500. Antarctica is dropped.
 """
 import json

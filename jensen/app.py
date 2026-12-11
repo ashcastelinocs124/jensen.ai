@@ -52,37 +52,52 @@ class Runner:
     def step(self) -> None:
         """One simulated day. The clock waits while an agent is thinking."""
         with self.lock:
-            triggers = self.sim.tick()
-            if self.llm is None:
-                return
-            if not agents.get_state(self.conn)["planning"]["paused"]:
-                queued = [r[0] for r in self.conn.execute("SELECT id FROM orders WHERE status='queued' ORDER BY id")]
-                for oid in queued:
-                    self.busy = "planning"
-                    try:
-                        agents.run_planning(self.sim, self.llm, oid)
-                    finally:
-                        self.busy = None
-                    if agents.get_state(self.conn)["planning"]["paused"]:
-                        break
-            for t in triggers:
-                if t["type"] == "attention" and not agents.get_state(self.conn)["tracking"]["paused"]:
-                    self.busy = "tracking"
-                    try:
-                        agents.run_tracking(self.sim, self.llm, t["order_ids"], t["reasons"])
-                    finally:
-                        self.busy = None
+            self._step()
+
+    def _step(self) -> None:
+        triggers = self.sim.tick()
+        if self.llm is None:
+            return
+        if not agents.get_state(self.conn)["planning"]["paused"]:
+            queued = [r[0] for r in self.conn.execute("SELECT id FROM orders WHERE status='queued' ORDER BY id")]
+            for oid in queued:
+                self.busy = "planning"
+                try:
+                    agents.run_planning(self.sim, self.llm, oid)
+                finally:
+                    self.busy = None
+                if agents.get_state(self.conn)["planning"]["paused"]:
+                    break
+        for t in triggers:
+            if t["type"] == "attention" and not agents.get_state(self.conn)["tracking"]["paused"]:
+                self.busy = "tracking"
+                try:
+                    agents.run_tracking(self.sim, self.llm, t["order_ids"], t["reasons"])
+                finally:
+                    self.busy = None
+
+    def run_once(self) -> float:
+        """What the clock thread does each beat. Never raises: a failed day pauses the run and is shown."""
+        with self.lock:
+            try:
+                if self.meta("paused") == "0":
+                    self._step()
+            except Exception as e:
+                try:
+                    self.conn.execute("ROLLBACK")
+                except Exception:
+                    pass                        # no transaction was open
+                self.sim = Sim(self.conn)       # memory may be a day ahead of the database
+                self.sim._set_meta("paused", 1)
+                self.sim._set_meta("error", f"The simulation stopped on day {self.sim.day + 1}: {e}")
+            try:
+                return 1 / float(self.meta("speed"))
+            except Exception:
+                return 1.0
 
     def loop(self, stop: threading.Event):
         while not stop.is_set():
-            if self.meta("paused") == "0":
-                try:
-                    self.step()
-                except Exception as e:      # never kill the clock thread; show the error instead
-                    self.conn.execute("UPDATE meta SET value='1' WHERE key='paused'")
-                    self.conn.execute("INSERT INTO events(day,order_id,node,text) VALUES(?,?,?,?)",
-                                      (self.sim.day, None, "planning", f"Simulation error: {e!r}"))
-            stop.wait(1 / float(self.meta("speed")))
+            stop.wait(self.run_once())
 
 
 # ---------- building the JSON the pages read ----------
@@ -150,7 +165,8 @@ def order_json(sim: Sim, o) -> dict:
     confirmed = o["confirmed"]
     return {"id": oid, "customer": o["name"], "customer_id": o["customer_id"], "type": o["type"],
             "type_name": TYPE_NAMES[o["type"]], "expected": o["expected"], "confirmed": confirmed,
-            "planned": planned, "status": o["status"], "at": at, "at_name": STAGE_NAMES[at],
+            "planned": planned, "hynix_needed": lines["hynix"]["needed"] if "hynix" in lines else None,
+            "status": o["status"], "at": at, "at_name": STAGE_NAMES[at],
             "progress": progress, "weeks_late": weeks, "due_day": o["due_day"],
             "extra": max(0, planned - confirmed) if planned and confirmed else 0,
             "shortfall": max(0, confirmed - planned) if planned and confirmed else 0}
@@ -270,7 +286,7 @@ def state_json(runner: Runner) -> dict:
         orders = orders_json(sim)
         meta = {r["key"]: r["value"] for r in sim.conn.execute("SELECT * FROM meta")}
         return {"day": sim.day, "paused": meta["paused"] == "1", "speed": float(meta["speed"]),
-                "busy": runner.busy, "has_key": runner.llm is not None,
+                "busy": runner.busy, "has_key": runner.llm is not None, "error": meta.get("error") or None,
                 "agents": agents.get_state(sim.conn), "nodes": nodes, "orders": orders,
                 "decisions": decisions_json(sim), "places": places_json(sim, orders, nodes),
                 "shipments": shipments_json(sim)}
@@ -299,7 +315,8 @@ def order_detail_json(runner: Runner, order_id: int) -> dict:
         return {**o, "state": state, "state_text": text, "lines": lines, "path": path_json(sim, o, lines),
                 "decisions": decisions_json(sim, "WHERE d.order_id=?", (order_id,), 50),
                 "orders": orders_json(sim), "day": sim.day, "paused": meta["paused"] == "1",
-                "speed": float(meta["speed"]), "busy": runner.busy, "agents": agents.get_state(sim.conn)}
+                "speed": float(meta["speed"]), "busy": runner.busy, "error": meta.get("error") or None,
+                "agents": agents.get_state(sim.conn)}
     finally:
         sim.conn.close()
 
@@ -347,6 +364,8 @@ def create_app(db_path: str, llm, autostart: bool = True) -> FastAPI:
         with runner.lock:
             if body.paused is not None:
                 runner.sim._set_meta("paused", int(body.paused))
+                if not body.paused:
+                    runner.sim._set_meta("error", "")
             if body.speed is not None:
                 runner.sim._set_meta("speed", body.speed)
         return {"ok": True}
@@ -357,6 +376,8 @@ def create_app(db_path: str, llm, autostart: bool = True) -> FastAPI:
             raise HTTPException(404, f"There is no agent called {name}.")
         if not body.paused and runner.llm is None:
             raise HTTPException(409, "Set ANTHROPIC_API_KEY and restart to run the agents.")
+        if runner.llm is None:
+            return {"ok": True}       # already paused for want of a key; keep that reason
         with runner.lock:
             agents.set_paused(runner.conn, name, body.paused)
         return {"ok": True}

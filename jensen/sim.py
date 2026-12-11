@@ -417,7 +417,9 @@ class Sim:
         """How many of a top-up's GPUs can still be taken back, in whole batches."""
         order = self._order(order_id)
         hbm = sum(self._undelivered(order_id, s) for s in graph.HBM) // cfg.HBM_PER_GPU
+        floor = max(cfg.BATCH, ceil(cfg.PLAN_MIN_FACTOR * order["expected"] / cfg.BATCH) * cfg.BATCH)
         n = min(gpus, order["planned"] - self._started(order_id) * cfg.BATCH,
+                order["planned"] - floor,          # never below the smallest plan allowed
                 self._undelivered(order_id, "tsmc"), hbm)
         return max(0, n // cfg.BATCH * cfg.BATCH)
 
@@ -429,6 +431,11 @@ class Sim:
             return False
         order = self._order(d["order_id"])
         if order["status"] != "in_progress":
+            return False
+        # A later plan override sets absolute amounts, so it has already absorbed this change.
+        if d["kind"] != "plan" and self.conn.execute(
+                "SELECT 1 FROM decisions WHERE order_id=? AND actor='human' AND kind='plan' AND id>?",
+                (d["order_id"], decision_id)).fetchone():
             return False
         p = json.loads(d["payload"])
         if d["kind"] == "shift_hbm":

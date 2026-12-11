@@ -29,6 +29,15 @@ def seed(conn, seed: int) -> None:
     """Wipe everything and start a new run."""
     rng = random.Random(seed)
     conn.execute("BEGIN")
+    try:
+        _fill(conn, seed, rng)
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+    conn.execute("COMMIT")
+
+
+def _fill(conn, seed: int, rng: random.Random) -> None:
     for t in db.TABLES:
         conn.execute(f"DELETE FROM {t}")
     for name, typ, bias, rel, city, lat, lon in CUSTOMERS:
@@ -45,4 +54,3 @@ def seed(conn, seed: int) -> None:
         conn.execute("INSERT INTO meta(key,value) VALUES(?,?)", (k, v))
     for name in ("planning", "tracking"):
         conn.execute("INSERT INTO agent_state(name,paused,error) VALUES(?,0,NULL)", (name,))
-    conn.execute("COMMIT")

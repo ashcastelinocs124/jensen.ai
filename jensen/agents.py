@@ -57,7 +57,8 @@ class FakeLLM:
 class ClaudeLLM:
     def __init__(self):
         import anthropic
-        self.client = anthropic.Anthropic()
+        # Fail fast: the clock and every control wait while a call is in flight.
+        self.client = anthropic.Anthropic(timeout=60.0, max_retries=1)
 
     def step(self, system, messages, tools) -> Turn:
         # Forced tool_choice is rejected by this model family, so the prompt asks for a tool call

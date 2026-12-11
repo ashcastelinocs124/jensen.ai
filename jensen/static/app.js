@@ -76,7 +76,7 @@
     const same = failed.length === 2 && s.agents.planning.error === s.agents.tracking.error;
     const agentNotice = same ? `Both agents are paused: ${s.agents.planning.error}`
       : failed.map((n) => `${ACTOR[n]} is paused: ${s.agents[n].error}`).join(" ");
-    const notice = [actionError, agentNotice].filter(Boolean).join(" ");
+    const notice = [actionError, s.error, agentNotice].filter(Boolean).join(" ");
     if (notice !== lastNotice) { $("notice").textContent = notice; lastNotice = notice; }
     $("busy").textContent = s.busy ? `${ACTOR[s.busy]} is thinking. The clock waits until it decides.` : "";
     if (s.busy && s.busy !== lastBusy) announce(`${ACTOR[s.busy]} is thinking.`);
@@ -421,9 +421,10 @@
     if (plan) {
       const lo = Math.ceil(order.expected * 0.5 / 500) * 500, hi = order.expected * 2;
       $("ov-amount-label").textContent = `GPUs to build (${fmt(lo)} to ${fmt(hi)}, in steps of 500)`;
-      Object.assign(amount, { min: lo, max: hi, step: 500, value: p.gpus });
+      // Start from the order as it is now, so applying does not silently undo later top-ups or moves.
+      Object.assign(amount, { min: lo, max: hi, step: 500, value: order.planned ?? p.gpus });
       $("ov-hynix-label").textContent = "SK hynix stacks (0 to 8 for each GPU; Samsung gets the rest)";
-      Object.assign($("ov-hynix"), { min: 0, step: 1, value: p.hynix_stacks });
+      Object.assign($("ov-hynix"), { min: 0, step: 1, value: order.hynix_needed ?? p.hynix_stacks });
     } else if (d.kind === "shift_hbm") {
       const names = { hynix: "SK hynix", samsung: "Samsung" };
       $("ov-undo-text").textContent = `Undo it. ${names[p.from]} keeps the stacks that are not yet delivered.`;
