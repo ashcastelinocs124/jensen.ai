@@ -15,7 +15,10 @@ DISRUPTION_CHANCE = 0.03  # per day
 DISRUPTION_DAYS = (7, 21)
 DEFAULT_SEED = 7
 DB_PATH = "jensen.db"
-MODEL = None             # set in Task 5
+import os
+
+MODEL = os.environ.get("JENSEN_MODEL", "claude-opus-5-5")
+AGENT_EFFORT = os.environ.get("JENSEN_EFFORT", "low")   # low | medium | high | xhigh | max
 
 # id: (location, lat, lon)
 SITES = {
