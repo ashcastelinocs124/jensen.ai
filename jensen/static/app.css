@@ -96,5 +96,6 @@ dialog input[disabled] { color: var(--muted); border-style: dashed; }
   svg text, svg tspan { fill: CanvasText; stroke: Canvas; }
   svg rect, svg circle, svg path { stroke: CanvasText; }
   svg .sea, svg .land { fill: Canvas; }
+  svg .photo { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }

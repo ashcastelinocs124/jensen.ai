@@ -152,7 +152,8 @@
   };
   const HALO = 'paint-order="stroke" stroke="#04101e" stroke-linejoin="round"';
 
-  /* Shared look for both maps: deep ocean, land shaded by latitude, a faint grid, soft relief. */
+  /* Shared look for both maps: NASA Blue Marble photo (public domain), dimmed a little so labels
+     stay readable. The drawn ocean and land sit underneath and show if the photo fails to load. */
   const earth = (p, x, y, w, h, coast) => {
     let grid = "";
     for (let lon = -150; lon <= 150; lon += 30) grid += `M${(lon + 180) / 0.36},0V500`;
@@ -172,8 +173,10 @@
         </filter>
       </defs>
       <rect class="sea" x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${p}-sea)"/>
-      <path d="${grid}" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="${coast * 0.6}"/>
-      <path class="land" d="${window.WORLD_PATH || ""}" fill="url(#${p}-land)" stroke="#c9d6c4" stroke-opacity="0.55" stroke-width="${coast * 0.5}" filter="url(#${p}-relief)"/>`;
+      <path class="land" d="${window.WORLD_PATH || ""}" fill="url(#${p}-land)" stroke="#c9d6c4" stroke-opacity="0.55" stroke-width="${coast * 0.5}" filter="url(#${p}-relief)"/>
+      <image class="photo" href="/static/earth.jpg" x="0" y="0" width="1000" height="500" preserveAspectRatio="none"/>
+      <rect class="photo" x="${x}" y="${y}" width="${w}" height="${h}" fill="#04101e" fill-opacity="0.28"/>
+      <path d="${grid}" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="${coast * 0.6}"/>`;
   };
 
   function worldPins(places) {
