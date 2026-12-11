@@ -23,9 +23,11 @@ TABLES = ["meta", "customers", "history", "orders", "lines", "batches", "events"
           "disruptions", "agent_state"]
 
 
-def connect(path: str) -> sqlite3.Connection:
+def connect(path: str, init: bool = True) -> sqlite3.Connection:
     # isolation_level=None: we manage transactions ourselves (see Sim._tx)
     conn = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
     conn.row_factory = sqlite3.Row
-    conn.executescript(SCHEMA)
+    if init:
+        conn.execute("PRAGMA journal_mode=WAL")   # page reads do not wait for the clock's writes
+        conn.executescript(SCHEMA)
     return conn
