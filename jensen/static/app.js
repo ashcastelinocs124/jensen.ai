@@ -150,7 +150,31 @@
     "customer-1": ["start", 12, 5], "customer-2": ["end", -12, -4], "customer-3": ["end", -12, 5],
     "customer-4": ["end", -12, 18], "customer-5": ["end", -12, 5], "customer-6": ["end", -12, 5],
   };
-  const HALO = 'paint-order="stroke" stroke="#10161c" stroke-linejoin="round"';
+  const HALO = 'paint-order="stroke" stroke="#04101e" stroke-linejoin="round"';
+
+  /* Shared look for both maps: deep ocean, land shaded by latitude, a faint grid, soft relief. */
+  const earth = (p, x, y, w, h, coast) => {
+    let grid = "";
+    for (let lon = -150; lon <= 150; lon += 30) grid += `M${(lon + 180) / 0.36},0V500`;
+    for (let lat = -60; lat <= 60; lat += 30) grid += `M0,${(90 - lat) / 0.36}H1000`;
+    return `<defs>
+        <radialGradient id="${p}-sea" gradientUnits="userSpaceOnUse" cx="500" cy="210" r="560">
+          <stop offset="0" stop-color="#14406b"/><stop offset="0.6" stop-color="#0c2a4b"/><stop offset="1" stop-color="#061729"/>
+        </radialGradient>
+        <linearGradient id="${p}-land" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="420">
+          <stop offset="0" stop-color="#8f9c98"/><stop offset="0.16" stop-color="#4c6a52"/>
+          <stop offset="0.36" stop-color="#6e6844"/><stop offset="0.55" stop-color="#35603f"/>
+          <stop offset="0.74" stop-color="#6b6443"/><stop offset="0.9" stop-color="#48664d"/>
+          <stop offset="1" stop-color="#8f9c98"/>
+        </linearGradient>
+        <filter id="${p}-relief" x="-5%" y="-5%" width="110%" height="110%">
+          <feDropShadow dx="0" dy="${coast * 1.5}" stdDeviation="${coast * 1.5}" flood-color="#020a14" flood-opacity="0.9"/>
+        </filter>
+      </defs>
+      <rect class="sea" x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${p}-sea)"/>
+      <path d="${grid}" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="${coast * 0.6}"/>
+      <path class="land" d="${window.WORLD_PATH || ""}" fill="url(#${p}-land)" stroke="#c9d6c4" stroke-opacity="0.55" stroke-width="${coast * 0.5}" filter="url(#${p}-relief)"/>`;
+  };
 
   function worldPins(places) {
     const pins = [];
@@ -215,7 +239,7 @@
     }
     const sites = s.places.filter((p) => p.kind === "site").length;
     const customers = s.places.length - sites;
-    const desc = `${sites} sites and ${customers} customers on day ${s.day}. ${plural(moving, "route")} with batches on the move`
+    const desc = `${sites} sites and ${customers} customers. ${plural(moving, "route")} with batches on the move`
       + `${late ? `, ${late} of them late` : ""}. ${routes.join(". ")}${routes.length ? ". " : ""}The table of sites and customers below lists every place and its status.`;
     return `<svg viewBox="0 55 1000 340" role="img" aria-labelledby="map-title" aria-describedby="map-desc">
       <title id="map-title">World map of sites, customers and shipments</title>
@@ -224,8 +248,7 @@
         <marker id="m-ok" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e8eef2"/></marker>
         <marker id="m-late" markerUnits="userSpaceOnUse" markerWidth="20" markerHeight="20" viewBox="0 0 8 8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ff9b91"/></marker>
       </defs>
-      <rect class="sea" x="0" y="55" width="1000" height="340" fill="#10161c"/>
-      <path class="land" d="${window.WORLD_PATH || ""}" fill="#2b3742" stroke="#6b7a89" stroke-width="1"/>
+      ${earth("w", 0, 55, 1000, 340, 1)}
       ${lines}${shapes}
       <g font-family="system-ui, sans-serif" font-size="13" stroke-width="4" ${HALO}>${labels}</g>
     </svg>`;
@@ -268,8 +291,7 @@
     return `<svg viewBox="798 134 90 60" role="img" aria-labelledby="inset-title" aria-describedby="inset-desc">
       <title id="inset-title">Close-up of South Korea and Taiwan</title>
       <desc id="inset-desc">${esc(notes.join(". "))}.</desc>
-      <rect class="sea" x="798" y="134" width="90" height="60" fill="#10161c"/>
-      <path class="land" d="${window.WORLD_PATH || ""}" fill="#2b3742" stroke="#6b7a89" stroke-width="0.3"/>
+      ${earth("i", 798, 134, 90, 60, 0.3)}
       ${lines}${shapes}
       <g font-family="system-ui, sans-serif" font-size="2.3" fill="#e8eef2" stroke-width="0.7" ${HALO}>${labels}</g>
     </svg>`;
