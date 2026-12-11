@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jensen.ai: supply chain</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-page="index">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="appbar">
+  <h1>jensen<span>.ai</span></h1>
+  <p class="clock">Day <b id="day">0</b> <span id="clock-state"></span></p>
+  <span class="spacer"></span>
+  <span class="group" role="group" aria-label="View">
+    <button type="button" class="btn" id="view-map" aria-pressed="true"><span aria-hidden="true" id="tick-map">✓ </span>World map</button>
+    <button type="button" class="btn" id="view-graph" aria-pressed="false"><span aria-hidden="true" id="tick-graph" hidden>✓ </span>Graph</button>
+  </span>
+  <span class="group">
+    <label for="speed">Speed</label>
+    <select id="speed">
+      <option value="0.5">0.5 days per second</option>
+      <option value="1">1 day per second</option>
+      <option value="2">2 days per second</option>
+      <option value="5">5 days per second</option>
+      <option value="10">10 days per second</option>
+    </select>
+  </span>
+  <button type="button" class="btn primary" id="btn-sim">Pause simulation</button>
+  <button type="button" class="btn" id="btn-planning">Pause Planning Agent</button>
+  <button type="button" class="btn" id="btn-tracking">Pause Tracking Agent</button>
+  <button type="button" class="btn" id="btn-reset">Start a new run</button>
+</header>
+<p class="sr" id="live" aria-live="polite"></p>
+<main id="main" tabindex="-1">
+  <p class="notice full" id="notice" role="alert"></p>
+  <section class="card full" id="map-card">
+    <h2 id="map-h">World map</h2>
+    <div class="mapwrap" role="region" aria-label="World map" data-scroll id="map"></div>
+    <div class="mapsplit">
+      <div>
+        <h3>Close-up: South Korea and Taiwan</h3>
+        <div class="mapwrap inset" role="region" aria-label="Close-up map of South Korea and Taiwan" data-scroll id="inset"></div>
+      </div>
+      <div>
+        <h3>Key</h3>
+        <ul class="key" role="list">
+          <li>■ Square: a customer</li>
+          <li>● Circle: a supplier or assembly site</li>
+          <li>✓ On time or on track</li>
+          <li>⚠ Late or at risk</li>
+          <li>… Waiting</li>
+          <li>• Planned, or nothing in progress</li>
+          <li>→ Solid arrow with a number: batches on the move</li>
+          <li>Dashed line marked ⚠ late: a late delivery</li>
+          <li>Arrows that leave one edge of the map continue from the other edge.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="card full" id="graph-card" hidden>
+    <h2 id="graph-h">Supply chain graph</h2>
+    <div class="mapwrap" role="region" aria-label="Supply chain graph" data-scroll id="graph"></div>
+    <p class="legend">Solid outline with ✓ means on time. Dashed outline with ⚠ means late. A node marked … is waiting.</p>
+  </section>
+  <section class="card">
+    <h2 id="places-h">Sites and customers</h2>
+    <div class="scroll" role="region" aria-labelledby="places-h" data-scroll id="places"></div>
+  </section>
+  <section class="card">
+    <h2 id="log-h" tabindex="-1">Agent decisions</h2>
+    <p class="busy" id="busy"></p>
+    <div id="log" tabindex="-1"></div>
+  </section>
+  <section class="card full">
+    <h2 id="orders-h">Ongoing orders</h2>
+    <div class="scroll" role="region" aria-labelledby="orders-h" data-scroll id="orders"></div>
+  </section>
+</main>
+<dialog id="ov" aria-labelledby="ov-title" aria-describedby="ov-what">
+  <form id="ov-form" novalidate>
+    <h2 id="ov-title">Override a decision</h2>
+    <p id="ov-what"></p>
+    <fieldset id="ov-choice">
+      <legend>What should happen instead?</legend>
+      <label><input type="radio" name="ov-mode" value="undo" checked> <span id="ov-undo-text">Undo it.</span></label>
+      <label><input type="radio" name="ov-mode" value="change" aria-describedby="ov-amount-label"> Change the amount.</label>
+    </fieldset>
+    <label for="ov-amount" id="ov-amount-label">Amount</label>
+    <input id="ov-amount" type="number" inputmode="numeric">
+    <div id="ov-split">
+      <label for="ov-hynix" id="ov-hynix-label">SK hynix stacks</label>
+      <input id="ov-hynix" type="number" inputmode="numeric">
+    </div>
+    <label for="ov-why">Your reason (required, goes in the decision log)</label>
+    <textarea id="ov-why" rows="2" required></textarea>
+    <p class="error" id="ov-error"></p>
+    <div class="row">
+      <button type="button" class="btn" id="ov-cancel">Cancel</button>
+      <button type="submit" class="btn primary">Apply override</button>
+    </div>
+  </form>
+</dialog>
+<script src="/static/world.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jensen.ai: order</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-page="order">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="appbar">
+  <h1>jensen<span>.ai</span></h1>
+  <p class="clock">Day <b id="day">0</b> <span id="clock-state"></span></p>
+  <span class="spacer"></span>
+  <a class="btn" href="/">Back to main screen</a>
+  <span class="group">
+    <label for="speed">Speed</label>
+    <select id="speed">
+      <option value="0.5">0.5 days per second</option>
+      <option value="1">1 day per second</option>
+      <option value="2">2 days per second</option>
+      <option value="5">5 days per second</option>
+      <option value="10">10 days per second</option>
+    </select>
+  </span>
+  <button type="button" class="btn primary" id="btn-sim">Pause simulation</button>
+  <button type="button" class="btn" id="btn-planning">Pause Planning Agent</button>
+  <button type="button" class="btn" id="btn-tracking">Pause Tracking Agent</button>
+  <button type="button" class="btn" id="btn-reset">Start a new run</button>
+</header>
+<p class="sr" id="live" aria-live="polite"></p>
+<main id="main" class="order" tabindex="-1">
+  <p class="notice full" id="notice" role="alert"></p>
+  <nav class="card" aria-labelledby="list-h">
+    <h2 id="list-h">Ongoing orders</h2>
+    <div id="order-list" tabindex="-1"></div>
+  </nav>
+  <section class="card">
+    <h2 id="order-h">Order</h2>
+    <div id="order-facts" tabindex="-1"></div>
+    <div class="scroll" role="region" aria-label="Order record table" data-scroll id="order-lines"></div>
+    <h3 id="path-h">Path through the supply chain</h3>
+    <div id="order-path"></div>
+    <h3 id="log-h" tabindex="-1">Agent decisions on this order</h3>
+    <p class="busy" id="busy"></p>
+    <div id="log" tabindex="-1"></div>
+  </section>
+</main>
+<dialog id="ov" aria-labelledby="ov-title" aria-describedby="ov-what">
+  <form id="ov-form" novalidate>
+    <h2 id="ov-title">Override a decision</h2>
+    <p id="ov-what"></p>
+    <fieldset id="ov-choice">
+      <legend>What should happen instead?</legend>
+      <label><input type="radio" name="ov-mode" value="undo" checked> <span id="ov-undo-text">Undo it.</span></label>
+      <label><input type="radio" name="ov-mode" value="change" aria-describedby="ov-amount-label"> Change the amount.</label>
+    </fieldset>
+    <label for="ov-amount" id="ov-amount-label">Amount</label>
+    <input id="ov-amount" type="number" inputmode="numeric">
+    <div id="ov-split">
+      <label for="ov-hynix" id="ov-hynix-label">SK hynix stacks</label>
+      <input id="ov-hynix" type="number" inputmode="numeric">
+    </div>
+    <label for="ov-why">Your reason (required, goes in the decision log)</label>
+    <textarea id="ov-why" rows="2" required></textarea>
+    <p class="error" id="ov-error"></p>
+    <div class="row">
+      <button type="button" class="btn" id="ov-cancel">Cancel</button>
+      <button type="submit" class="btn primary">Apply override</button>
+    </div>
+  </form>
+</dialog>
+<script src="/static/world.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

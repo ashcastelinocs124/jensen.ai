@@ -8,10 +8,10 @@ MAX_ONGOING = 8
 PLAN_MAX_FACTOR = 2.0    # a plan may be 0.5x to 2.0x the forecast
 PLAN_MIN_FACTOR = 0.5
 LEAD = {"tsmc": 30, "hynix": 15, "samsung": 15, "cowos": 5, "assembly": 4}
-CAPACITY = {"tsmc": 1000, "hynix": 8000, "samsung": 6000, "cowos": 2}  # per day; cowos = batches started
+CAPACITY = {"tsmc": 1500, "hynix": 8000, "samsung": 6000, "cowos": 3}  # per day; cowos = batches started
 SHIP_BASE_DAYS = 3
 SHIP_KM_PER_DAY = 2000
-DISRUPTION_CHANCE = 0.03  # per day
+DISRUPTION_CHANCE = 0.012  # per day
 DISRUPTION_DAYS = (7, 21)
 DEFAULT_SEED = 7
 DB_PATH = "jensen.db"

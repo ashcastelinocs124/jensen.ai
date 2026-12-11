@@ -11,6 +11,10 @@ DISRUPTABLE = ["tsmc", "hynix", "samsung", "shipping"]
 NAMES = {"tsmc": "TSMC", "hynix": "SK hynix", "samsung": "Samsung"}
 
 
+def _batches(n: int) -> str:
+    return f"{n} batch" + ("" if n == 1 else "es")
+
+
 class SimError(ValueError):
     """A rejected action. The message is shown to the agent or the user."""
 
@@ -287,20 +291,20 @@ class Sim:
             owed = c.execute("SELECT COALESCE(SUM(l.needed - l.delivered),0) FROM lines l JOIN orders o "
                              "ON o.id=l.order_id WHERE l.supplier=? AND o.status='in_progress'", (s,)).fetchone()[0]
             if end is not None:
-                out[s] = {"state": "late", "text": f"Late: disrupted until day {end}"}
+                out[s] = {"state": "late", "text": f"Late until day {end}"}
             else:
-                out[s] = {"state": "ok", "text": f"On time, {owed:,} to deliver" if owed else "On time"}
+                out[s] = {"state": "ok", "text": "On time" if owed else "On time, idle"}
         counts = {r[0]: r[1] for r in c.execute("SELECT stage, COUNT(*) FROM batches GROUP BY stage")}
         waiting = any(self._disruption_end(s) is not None for s in graph.SUPPLIERS) and any(
             not self._can_start_batch(o["id"], o["planned"]) and self._started(o["id"]) * cfg.BATCH < o["planned"]
             for o in c.execute("SELECT id, planned FROM orders WHERE status='in_progress'").fetchall())
         out["cowos"] = {"state": "waiting" if waiting else "ok",
-                        "text": "Waiting on parts" if waiting else f"{counts.get('cowos', 0)} batches"}
-        out["assembly"] = {"state": "ok", "text": f"{counts.get('assembly', 0)} batches"}
+                        "text": "Waiting on parts" if waiting else _batches(counts.get("cowos", 0))}
+        out["assembly"] = {"state": "ok", "text": _batches(counts.get("assembly", 0))}
         end = self._disruption_end("shipping")
         n = counts.get("shipping", 0)
-        out["shipping"] = ({"state": "late", "text": f"Late: disrupted until day {end}"} if end is not None
-                           else {"state": "ok", "text": f"{n} batches in transit"})
+        out["shipping"] = ({"state": "late", "text": f"Late until day {end}"} if end is not None
+                           else {"state": "ok", "text": f"{n} in transit"})
         for t in ("distributor", "oem_odm", "direct"):
             n = c.execute("SELECT COUNT(*) FROM orders o JOIN customers c ON c.id=o.customer_id "
                           "WHERE c.type=? AND o.status!='finished'", (t,)).fetchone()[0]
