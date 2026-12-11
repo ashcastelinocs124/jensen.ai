@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY, customer_id INTEGER, 
     confirmed INTEGER, on_time INTEGER);
 CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, customer_id INTEGER, arrived_day INTEGER,
     due_day INTEGER, expected INTEGER, confirmed INTEGER, planned INTEGER, status TEXT,
-    attended_weeks INTEGER DEFAULT 0);
+    attended_weeks INTEGER DEFAULT 0, plan_day INTEGER);
 CREATE TABLE IF NOT EXISTS lines(id INTEGER PRIMARY KEY, order_id INTEGER, supplier TEXT,
     needed INTEGER, delivered INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS batches(id INTEGER PRIMARY KEY, order_id INTEGER, stage TEXT,
