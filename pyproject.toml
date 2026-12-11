@@ -1,0 +1,17 @@
+[project]
+name = "jensen"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["fastapi", "uvicorn", "anthropic"]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx"]
+
+[tool.setuptools]
+packages = ["jensen"]
+
+[tool.setuptools.package-data]
+jensen = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

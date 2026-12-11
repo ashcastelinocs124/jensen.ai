@@ -1,0 +1,14 @@
+# Agent instructions, specs and plans stay local
+CLAUDE.md
+AGENTS.md
+docs/superpowers/
+docs/plans/
+*-spec.md
+*-plan.md
+*.db
+.venv/
+__pycache__/
+.a11y-history/
+.superpowers/
+*.egg-info/
+.pytest_cache/
