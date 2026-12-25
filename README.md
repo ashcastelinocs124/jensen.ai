@@ -26,6 +26,57 @@ or any other company named in it, and nothing here describes their real operatio
 - Dashboard: a world map view, a graph view of the chain, a page per order, and a dialog for
   overriding a decision.
 
+## How the supply chain works
+
+Solid arrows show the path of an order. The dotted arrow shows the Tracking Agent stepping in.
+
+```mermaid
+flowchart TD
+    accTitle: The simulated GPU supply chain
+    accDescr: A customer order goes to the Planning Agent, which orders dies from TSMC and HBM memory from SK hynix and Samsung. Packaging joins them. Batches go through assembly, or skip it for OEM/ODM orders, then ship to the customer. The Tracking Agent adjusts supply for late or short orders. The text after the diagram describes every step.
+
+    customer["Customer places an order"]
+    plan["Planning Agent<br/>sets GPUs to build<br/>and memory split"]
+    track["Tracking Agent<br/>watches every<br/>ongoing order"]
+    subgraph suppliers["Suppliers"]
+        hynix["SK hynix, Icheon<br/>HBM memory"]
+        tsmc["TSMC, Tainan<br/>GPU dies"]
+        samsung["Samsung, Pyeongtaek<br/>HBM memory"]
+    end
+    cowos["TSMC packaging, Taichung<br/>joins dies and memory"]
+    assembly["Assembly<br/>Taoyuan or Guadalajara"]
+    shipping["Shipping"]
+    delivered["Delivered to the customer"]
+
+    customer --> plan
+    plan -->|production plan| suppliers
+    track -.->|move memory or top up| suppliers
+    hynix -->|HBM| cowos
+    tsmc -->|dies| cowos
+    samsung -->|HBM| cowos
+    cowos -->|distributor or direct buyer| assembly
+    cowos -->|OEM/ODM| shipping
+    assembly --> shipping
+    shipping --> delivered
+```
+
+The same chain in text:
+
+1. A customer places an order. The Planning Agent decides how many GPUs to build and how to
+   split the memory between SK hynix and Samsung.
+2. TSMC in Tainan makes the dies. SK hynix in Icheon and Samsung in Pyeongtaek make the HBM
+   memory, 8 units per GPU.
+3. TSMC packaging in Taichung joins dies and memory in batches of 500 GPUs. A batch starts
+   when both are on hand.
+4. Batches for distributors and direct buyers go to assembly: Guadalajara for customers in the
+   Americas, Taoyuan for everyone else. OEM/ODM batches skip this step, because those customers
+   do their own assembly.
+5. Batches ship to the customer.
+6. The Tracking Agent steps in when an order runs late or the customer confirms more GPUs than
+   planned. It can move memory to the other supplier, order a top-up, or do nothing.
+
+You can pause either agent or override its decisions at any time.
+
 ## Setup
 
 You need Python 3.11 or later.
